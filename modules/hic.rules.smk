@@ -66,7 +66,7 @@ rule generate_pretext:
     "../envs/pretext-suite0.0.2_plus_samtools1.6.yaml"
   shell:
     """
-    export PATH="{params.scripts_dir}:$PATH;"
+    export PATH="{params.scripts_dir}:$PATH"
     mkdir -p {params.outd}/snapshots/three_wave_blue_green_yellow/
     cd {params.outd}/
 

@@ -445,7 +445,7 @@ rule read_screening:
     "../envs/blast_samtools.yaml"
   shell:
     """
-    export PATH="{params.scripts_dir}:$PATH;" 
+    export PATH="{params.scripts_dir}:$PATH" 
     export BLASTDB={params.blastdb};
     mkdir -p {params.outd};
 
@@ -458,7 +458,7 @@ rule read_screening:
 
     cut -f 3,5-6,11,14,17 {output.blastoutbscore} | head -n 5  > {output.blastoutbscorethits}
 
-    cut -f 17-20 {output.blastoutbscore} | perl -ne '@data=split/s+/,$_; print "$data[0] $data[1]\\n";' | sort -k1,1  | uniq > {output.blastoutorganisms};
+    cut -f 17-20 {output.blastoutbscore} | perl -ne '@data=split/\\s+/,$_; print "$data[0] $data[1]\\n";' | sort -k1,1  | uniq > {output.blastoutorganisms};
 
     """
 

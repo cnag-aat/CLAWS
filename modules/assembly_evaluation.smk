@@ -269,6 +269,28 @@ if len(hic_assemblies) > 0:
     threads: config["Parameters"]["BWA_cores"]
     
   if not config['HiC']['deepseq']: 
+    # Hi-C QC mode needs the bwa-mem2 mappings (all reads, and the unmapped ones for the
+    # BLAST screen); chromap above keeps only mapped, deduplicated pairs
+    use rule align_hic from eval_workflow with:
+      input:
+        ass = lambda wildcards: hic_assemblies[wildcards.name],
+        bwt = lambda wildcards: hic_assemblies[wildcards.name] + ".bwt.2bit.64",
+        read1 = hic_pe1,
+        read2 = hic_pe2
+      output:
+        mapped = "{directory}/mappings/{name}.full_hic.bam",
+        unmapped = "{directory}/mappings/{name}.unmapped_hic.bam"
+      params:
+        outd = "{directory}/mappings",
+        name = "{name}",
+        options = "-5SP -T0"
+      log:
+        "{directory}/logs/" + str(date) + ".j%j.rule_align_hic.{name}.out",
+        "{directory}/logs/" + str(date) + ".j%j.rule_align_hic.{name}.err"
+      benchmark:
+        "{directory}/logs/" + str(date) + ".rule_align_hic.benchmark.{name}.txt"
+      threads: config["Parameters"]["BWA_cores"]
+
     use rule read_screening from eval_workflow with:
       input:
         umapped = "{directory}/mappings/{name}.unmapped_hic.bam",

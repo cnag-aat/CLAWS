@@ -135,7 +135,9 @@ if config['Inputs']['HiC_dir'] and config["Wildcards"]["HiC_wildcards"]:
       name = i + ".yhs_mq" + str(yahs_mq)
     # elif i in curated_assemblies:
       # name = i
-    hic_assemblies[name] = hic_out_dir[i] + name + ".fa"
+    if config['HiC']['deepseq'] == True:
+      # in QC mode keep the --assembly-qc path: there is no copy in hic_qc_dir
+      hic_assemblies[name] = hic_out_dir[i] + name + ".fa"
     hic_bams[name] = hic_out_dir[i] + "mappings/" + name + ".full_hic.bam"
     pretext_lrmap[name] = hic_out_dir[i] + "mappings/" + name + "_minimap2.bam"
   for i in hic_assemblies:

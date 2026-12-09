@@ -626,7 +626,21 @@ Wildcards:
 
 2. Optional repeat masking with Red (`--run-red`, off by default): the assembly is soft-masked with the multi-threaded Red before telo_scan.py, and a repeat-density bedgraph built from Red's `.rpt` file is added to the pretext files as the `repeat_density` track.
 
-3. Bug fixes: the scripts directory is now added to PATH correctly in the telo_scan and add_extensions_pretext rules (a stray ";" in the PATH export), and add_extensions_pretext no longer fails when no telomeric motif is given.
+3. Bug fixes:
+
+	The long-read coverage track in the pretext files leaves out secondary alignments, which made repeats show ~10x their real depth.
+
+	The pipeline no longer crashes when no telomeric motif (`--telo`) is given.
+
+	The pipeline no longer crashes when Illumina reads are given without a Merqury database.
+
+	Hi-C QC mode (`--hic-qc`) works again: it uses the `--assembly-qc` file where it is, and maps the Hi-C reads with bwa-mem2 as the QC steps (pairtools, BLAST screening of unmapped reads) need, since the scaffolding mapping moved to Chromap in v3.2.
+
+	The organisms summary of the Hi-C BLAST screening splits on whitespace (it split on the letter "s").
+
+	The scripts directory is added to PATH correctly in several Hi-C and evaluation rules (a stray ";" inside the quoted PATH export).
+
+	create_config_assembly.py: fixed an undefined variable when setting the default 10X output directory; the nanoplot conda environment is referenced with its .yaml extension.
 
 # Changes made to v3.2:
 

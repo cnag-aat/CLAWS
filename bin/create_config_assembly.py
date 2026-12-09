@@ -160,7 +160,7 @@ def require_illumina():
             print ('If you want to process the 10X reads with longranger, you need to provide the 10X basenames together with the directory')
             sys.exit(-1)    
       if args.processed_10X == None:
-                args.processed_10X = args.pipeline_workdir + "s" + self.preprocess_10X_step + "_p01.1_preprocess_10X_linkedreads"
+                args.processed_10X = args.pipeline_workdir + "s" + args.preprocess_10X_step + "_p01.1_preprocess_10X_linkedreads"
     
     if args.processed_10X != None:
       args.processed_10X = os.path.abspath(args.processed_10X) + "/"
