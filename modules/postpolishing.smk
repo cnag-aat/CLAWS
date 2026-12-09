@@ -298,8 +298,9 @@ if config['HiC']['get_pretext']:
 
   use rule add_extensions_pretext from hic_workflow with:
     input:
-      tel3 = lambda wildcards: telo_bgs[wildcards.name + "_3p"],
-      tel5 = lambda wildcards: telo_bgs[wildcards.name + "_5p"],
+      tel3 = lambda wildcards: telo_bgs.get(wildcards.name + "_3p", []),
+      tel5 = lambda wildcards: telo_bgs.get(wildcards.name + "_5p", []),
+      rep = lambda wildcards: repeat_bgs.get(wildcards.name, []),
       gaps = "{directory}/{name}.gaps.bg",
       ontcov = lambda wildcards: "{directory}/{name}.LRcoverage.bg" if len(minimap2) > 0 else "",
       pret = "{directory}/{name}_mq{mq}.pretext",  

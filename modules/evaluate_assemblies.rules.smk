@@ -513,9 +513,38 @@ rule tidk_search:
     sleep 5m
     """
 
+rule red_mask:
+  input:
+    sla = "assembly.fa"
+  output:
+    msk = "assembly.softmasked.fa",
+    rpt = "assembly.rpt",
+    bg = "assembly.repeats.bg"
+  params:
+    scripts_dir = "../scripts/",
+    outd = "repeats",
+    name = "assembly",
+    window = 10000,
+  conda:
+    "../envs/red-threads2.1.0.yaml"
+  threads: 16
+  shell:
+    """
+    export PATH="{params.scripts_dir}:$PATH"
+    mkdir -p {params.outd}/red_in.{params.name}
+    # Red names its outputs after the input file: link it as <name>.fa
+    ln -sf $(readlink -f {input.sla}) {params.outd}/red_in.{params.name}/{params.name}.fa
+    Red -gnm {params.outd}/red_in.{params.name}/{params.name}.fa -msk {params.outd} -rpt {params.outd} -frm 1 -hrd 0 -ksm 1 -cor {threads}
+    mv {params.outd}/{params.name}.msk {output.msk}
+    rm -r {params.outd}/red_in.{params.name}
+    red_rpt2bg.py -r {output.rpt} -f {output.msk} -w {params.window} -o {output.bg}
+
+    sleep 5m
+    """
+
 rule telo_scan:
   input:
-    sla = "assembly.fa" 
+    sla = "assembly.fa"
   output:
     tel3 = "TTAGGG.3p_telomere.bg",
     tel5 = "TTAGGG.5p_telomere.bg",
@@ -523,17 +552,27 @@ rule telo_scan:
     scripts_dir = "../scripts/",
     outd = "out",
     teloseq = "TTAGGG",
-    outname = "assembly"
+    outname = "assembly",
+    opts = "--repeat-bands"
   conda:
-    "../envs/tidk-0.2.65.yaml"
+    "../envs/telo_scan.yaml"
   shell:
     """
+    export PATH="{params.scripts_dir}:$PATH"
+    # local TMPDIR avoids a harmless multiprocessing cleanup error on network scratch
+    export TMPDIR=${{TMPDIR_LOCAL:-/tmp}}
+    INPUT=$(readlink -f {input.sla})
+    mkdir -p {params.outd}
     cd {params.outd}
 
-    export PATH="{params.scripts_dir}:$PATH;" 
-    
-    telo_scan.py -i {input.sla} -m {params.teloseq} -o {params.outname}  --threads {threads}
-    
+    python -c "import matplotlib" || {{ echo "telo_scan: matplotlib missing, karyograms would not be drawn" >&2; exit 1; }}
+
+    telo_scan.py -i $INPUT -m {params.teloseq} -o {params.outname} --threads {threads} {params.opts}
+
+    if [[ -s {params.outname}.classification.tsv && ! -s {params.outname}.karyogram.strict.png ]]; then
+      echo "telo_scan: classification written but no karyogram" >&2; exit 1
+    fi
+
     sleep 5m
     """
 

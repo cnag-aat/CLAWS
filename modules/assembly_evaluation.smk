@@ -31,6 +31,9 @@ evals_dir = {}
 BuscoSummaries = []
 StatsFiles = []
 telo_bgs = {}
+repeat_bgs = {}
+repeat_tracks = []
+run_red = config["Parameters"].get("run_red", False)
 haps = {}
 hap1_files = {}
 hap2_files = {}
@@ -80,6 +83,9 @@ for file in assemblies:
     telomeres.append(evalassdir + "telomeres/" + ass_base + "." + config["Parameters"]["telo_repeat"] + ".3p_telomere.bg")
     telo_bgs[ass_base + "_5p"] = evalassdir + "telomeres/" + ass_base + "." + config["Parameters"]["telo_repeat"]  + ".5p_telomere.bg"
     telomeres.append(evalassdir + "telomeres/" + ass_base + "." + config["Parameters"]["telo_repeat"] + ".5p_telomere.bg")
+  if run_red:
+    repeat_bgs[ass_base] = evalassdir + "repeats/" + ass_base + ".repeats.bg"
+    repeat_tracks.append(evalassdir + "repeats/" + ass_base + ".repeats.bg")
     
   if config["Finalize"]["BUSCO lineage"]:
     BuscoSummaries.append(buscodir + ass_base + "." + buscodb + ".short_summary.txt")
@@ -137,6 +143,9 @@ for file in assemblies:
             telomeres.append(ev_dir + "diploid/telomeres/" + fullbase + ".diploid." + config["Parameters"]["telo_repeat"]  + ".3p_telomere.bg")
             telo_bgs[fullbase + ".diploid" + "_5p"] = ev_dir + "diploid/telomeres/" + fullbase + ".diploid." + config["Parameters"]["telo_repeat"] + ".5p_telomere.bg"
             telomeres.append(ev_dir + "diploid/telomeres/" + fullbase + ".diploid." + config["Parameters"]["telo_repeat"] +  ".5p_telomere.bg")
+          if run_red:
+            repeat_bgs[fullbase + ".diploid"] = ev_dir + "diploid/repeats/" + fullbase + ".diploid.repeats.bg"
+            repeat_tracks.append(ev_dir + "diploid/repeats/" + fullbase + ".diploid.repeats.bg")
             
           in_files[ev_dir + "diploid/" + fullbase + ".diploid" ] = diploid_fasta
           hic_assemblies[fullbase + ".diploid"] = diploid_fasta
@@ -449,23 +458,47 @@ if len(hic_assemblies) > 0:
 
 #2- Run evaluations
 
-use rule telo_scan from eval_workflow with:
-  input:
-    sla = lambda wildcards: in_files[wildcards.directory + "/" + wildcards.name],
-  output:
-    tel3 = "{directory}/telomeres/{name}." + config["Parameters"]["telo_repeat"] + ".3p_telomere.bg",
-    tel5 = "{directory}/telomeres/{name}." + config["Parameters"]["telo_repeat"] + ".5p_telomere.bg",
-  params:
-    scripts_dir = scripts_dir,
-    outd = "{directory}/telomeres/",
-    teloseq = config["Parameters"]["telo_repeat"],
-    outname = "{name}"
-  log:
-    "{directory}/logs/" + str(date) + ".j%j.rule_telo_scan.{name}.out",
-    "{directory}/logs/" + str(date) + ".j%j.rule_telo_scan.{name}.err"
-  benchmark:
-    "{directory}/logs/" + str(date) + ".rule_telo_scan.{name}.benchmark.txt"
-  threads:  2
+if run_red:
+  use rule red_mask from eval_workflow with:
+    input:
+      sla = lambda wildcards: in_files[wildcards.directory + "/" + wildcards.name],
+    output:
+      msk = "{directory}/repeats/{name}.softmasked.fa",
+      rpt = "{directory}/repeats/{name}.rpt",
+      bg = "{directory}/repeats/{name}.repeats.bg"
+    params:
+      scripts_dir = scripts_dir,
+      outd = "{directory}/repeats",
+      name = "{name}",
+      window = 10000,
+    log:
+      "{directory}/logs/" + str(date) + ".j%j.rule_red_mask.{name}.out",
+      "{directory}/logs/" + str(date) + ".j%j.rule_red_mask.{name}.err"
+    benchmark:
+      "{directory}/logs/" + str(date) + ".rule_red_mask.{name}.benchmark.txt"
+    threads: config["Parameters"].get("red_cores", 16)
+
+if config["Parameters"]["telo_repeat"]:
+  use rule telo_scan from eval_workflow with:
+    input:
+      # with Red, scan the soft-masked assembly so the karyograms show repeat bands
+      sla = lambda wildcards: wildcards.directory + "/repeats/" + wildcards.name + ".softmasked.fa" if run_red 
+            else in_files[wildcards.directory + "/" + wildcards.name],
+    output:
+      tel3 = "{directory}/telomeres/{name}." + config["Parameters"]["telo_repeat"] + ".3p_telomere.bg",
+      tel5 = "{directory}/telomeres/{name}." + config["Parameters"]["telo_repeat"] + ".5p_telomere.bg",
+    params:
+      scripts_dir = scripts_dir,
+      outd = "{directory}/telomeres/",
+      teloseq = config["Parameters"]["telo_repeat"],
+      outname = "{name}",
+      opts = "--repeat-bands"
+    log:
+      "{directory}/logs/" + str(date) + ".j%j.rule_telo_scan.{name}.out",
+      "{directory}/logs/" + str(date) + ".j%j.rule_telo_scan.{name}.err"
+    benchmark:
+      "{directory}/logs/" + str(date) + ".rule_telo_scan.{name}.benchmark.txt"
+    threads:  2
 
 use rule get_stats_gfa from eval_workflow with:
   input:
@@ -605,6 +638,7 @@ use rule finalize from eval_workflow with:
     stats= StatsFiles,
     merqs=MerquryQV,
     telos=telomeres,
+    reps=repeat_tracks,
     pretext = lambda wildcards: pretext_files if config["HiC"]["deepseq"] == True else [],
     tpf = lambda wildcards: tpf_files if config["HiC"]["deepseq"] == True else []
   output:
