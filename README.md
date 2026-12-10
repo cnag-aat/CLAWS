@@ -642,6 +642,8 @@ Wildcards:
 
 	create_config_assembly.py: fixed an undefined variable when setting the default 10X output directory; the nanoplot conda environment is referenced with its .yaml extension.
 
+4. Removed unused files: the old `modules/polish_assemblies.v03.smk` and `modules/polish_assemblies.v03.10X.smk` (replaced by `polish_assemblies.v04.smk`, and no longer loaded by the pipeline) and the empty `modules/postpolishing.v2.py`.
+
 # Changes made to v3.2:
 
 1. Pairtools has been replaced by Chromap, improving a lot the efficiency of the Hi-C mapping and processing. 
