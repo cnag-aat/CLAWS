@@ -642,7 +642,7 @@ Wildcards:
 
 	create_config_assembly.py: fixed an undefined variable when setting the default 10X output directory; the nanoplot conda environment is referenced with its .yaml extension.
 
-4. Removed unused files: the old `modules/polish_assemblies.v03.smk` and `modules/polish_assemblies.v03.10X.smk` (replaced by `polish_assemblies.v04.smk`, and no longer loaded by the pipeline) and the empty `modules/postpolishing.v2.py`.
+4. Removed unused files: the old `modules/polish_assemblies.v03.smk` and `modules/polish_assemblies.v03.10X.smk` (replaced by `polish_assemblies.v04.smk`, and no longer loaded by the pipeline) and the empty `modules/postpolishing.v2.py`; the unused scripts `concat_pilon.py`, `fasta2chunks.pl`, `meryl_count10x.sh`, `scaffolds2contigs.pl` and `split_bam.py`; and the conda environments for tool versions the pipeline no longer uses (`bedtools2.30.0`, `busco5.4.0`, `busco5.5.0`, `flye2.9.1`, `trim_galore0.6.7`).
 
 # Changes made to v3.2:
 
