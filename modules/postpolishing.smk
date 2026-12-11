@@ -135,7 +135,9 @@ if config['Inputs']['HiC_dir'] and config["Wildcards"]["HiC_wildcards"]:
       name = i + ".yhs_mq" + str(yahs_mq)
     # elif i in curated_assemblies:
       # name = i
-    hic_assemblies[name] = hic_out_dir[i] + name + ".fa"
+    if config['HiC']['deepseq'] == True:
+      # in QC mode keep the --assembly-qc path: there is no copy in hic_qc_dir
+      hic_assemblies[name] = hic_out_dir[i] + name + ".fa"
     hic_bams[name] = hic_out_dir[i] + "mappings/" + name + ".full_hic.bam"
     pretext_lrmap[name] = hic_out_dir[i] + "mappings/" + name + "_minimap2.bam"
   for i in hic_assemblies:
@@ -298,8 +300,9 @@ if config['HiC']['get_pretext']:
 
   use rule add_extensions_pretext from hic_workflow with:
     input:
-      tel3 = lambda wildcards: telo_bgs[wildcards.name + "_3p"],
-      tel5 = lambda wildcards: telo_bgs[wildcards.name + "_5p"],
+      tel3 = lambda wildcards: telo_bgs.get(wildcards.name + "_3p", []),
+      tel5 = lambda wildcards: telo_bgs.get(wildcards.name + "_5p", []),
+      rep = lambda wildcards: repeat_bgs.get(wildcards.name, []),
       gaps = "{directory}/{name}.gaps.bg",
       ontcov = lambda wildcards: "{directory}/{name}.LRcoverage.bg" if len(minimap2) > 0 else "",
       pret = "{directory}/{name}_mq{mq}.pretext",  

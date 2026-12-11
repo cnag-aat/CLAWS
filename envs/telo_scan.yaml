@@ -1,0 +1,7 @@
+name: telo_scan
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python>=3.8
+  - matplotlib-base>=3.5

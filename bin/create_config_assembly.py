@@ -160,7 +160,7 @@ def require_illumina():
             print ('If you want to process the 10X reads with longranger, you need to provide the 10X basenames together with the directory')
             sys.exit(-1)    
       if args.processed_10X == None:
-                args.processed_10X = args.pipeline_workdir + "s" + self.preprocess_10X_step + "_p01.1_preprocess_10X_linkedreads"
+                args.processed_10X = args.pipeline_workdir + "s" + args.preprocess_10X_step + "_p01.1_preprocess_10X_linkedreads"
     
     if args.processed_10X != None:
       args.processed_10X = os.path.abspath(args.processed_10X) + "/"
@@ -188,6 +188,8 @@ class CreateConfigurationFile(object):
         self.genome_size = None         						                                              #Estimated genome size
         self.ploidy = 2       
         self.telo_string = None
+        self.run_red = False                                                                      #Mask repeats with Red (red-threads) before telo_scan and add a repeat_density track to the pretext files
+        self.red_cores = 16                                                                       #Number of threads to run Red
         self.run_flye = True       
         self.run_hifiasm = True
         self.run_nextdenovo = False   
@@ -519,6 +521,12 @@ class CreateConfigurationFile(object):
         self.telext_queue = "general"
         self.telext_mem = "100G"
 
+        #RED SPEC PARAMETERS
+        self.red_qos = "normal"
+        self.red_time = "6:00:00"
+        self.red_queue = "general"
+        self.red_mem = "50G"
+
        #STATS SPEC PARAMETERS
         self.stats_qos = "vshort"
         self.stats_time = "01:00:00"
@@ -615,6 +623,7 @@ class CreateConfigurationFile(object):
         self.diploidSpecParameters = {}
         self.epretextSpecParameters = {}
         self.tidkSpecParameters = {}
+        self.redSpecParameters = {}
         self.telextSpecParameters = {}
         self.gapsSpecParameters = {}
         self.ontbgSpecParameters = {}
@@ -663,6 +672,8 @@ class CreateConfigurationFile(object):
         general_group.add_argument('--genome-size', dest="genome_size", metavar="genome_size", help='Approximate genome size. Example: 615m or 2.6g. Default %s' % self.genome_size)
         general_group.add_argument('--ploidy', type = int, dest="ploidy", metavar="ploidy", default=self.ploidy, help='Expected ploidy. Default %s' % self.ploidy) 
         general_group.add_argument('--telo', dest="telo_string", metavar="telo_string", help='Expected telomere string. Default %s' % self.telo_string)
+        general_group.add_argument('--run-red', dest="run_red", action="store_true", help='Give this option if you want to soft-mask repeats with Red (bioconda red-threads) on every evaluated assembly. The soft-masked assembly is given to telo_scan.py and a repeat_density track is added to the pretext files. Default %s' % self.run_red)
+        general_group.add_argument('--red-cores', type = int, dest="red_cores", metavar="red_cores", default=self.red_cores, help='Number of threads to run Red. Default %s' % self.red_cores)
         general_group.add_argument('--no-flye', dest="run_flye", action="store_false", help='Give this option if you do not want to run Flye.')
         general_group.add_argument('--no-hifiasm', dest="run_hifiasm", action="store_false", help='Give this option if you do not want to run Hifiasm.')
         general_group.add_argument('--run-nextdenovo', dest="run_nextdenovo", action="store_true", help='Give this option if you do want to run Nextdenovo.')
@@ -1386,6 +1397,11 @@ class CreateConfigurationFile(object):
         args.telext_queue = self.telext_queue
         args.telext_mem = self.telext_mem
 
+        args.red_qos =  self.red_qos
+        args.red_time = self.red_time 
+        args.red_queue = self.red_queue
+        args.red_mem = self.red_mem
+
         args.tpf_qos =  self.tpf_qos
         args.tpf_time = self.tpf_time 
         args.tpf_queue = self.tpf_queue
@@ -1515,6 +1531,8 @@ class CreateConfigurationFile(object):
         self.generalParameters["genome_size"] = args.genome_size
         self.generalParameters["ploidy"] = args.ploidy
         self.generalParameters["telo_repeat"] = args.telo_string
+        self.generalParameters["run_red"] = args.run_red
+        self.generalParameters["red_cores"] = args.red_cores
         self.generalParameters["run_flye"] = args.run_flye
         self.generalParameters["run_hifiasm"] = args.run_hifiasm
         self.generalParameters["run_nextdenovo"] = args.run_nextdenovo
@@ -2170,6 +2188,18 @@ class CreateConfigurationFile(object):
         self.tidkSpecParameters["mem"] = args.telext_mem
         self.allParameters ["telo_scan"] = self.tidkSpecParameters
 
+    def storeredSpecParameters(self,args):
+        """Updates the Red repeat masking cluster spec parameters to the map of parameters to be store in a JSON file
+
+        args -- set of parsed arguments
+        """
+        self.redSpecParameters["name"] = "{rule}_" + args.base_name + "_{wildcards.name}"
+        self.redSpecParameters["qos"] = args.red_qos
+        self.redSpecParameters["time"] = args.red_time
+        self.redSpecParameters["queue"] = args.red_queue
+        self.redSpecParameters["mem"] = args.red_mem
+        self.allParameters ["red_mask"] = self.redSpecParameters
+
     def storetelextSpecParameters(self,args):
         """Updates the get telomere extension cluster spec parameters to the map of parameters to be store in a JSON file
 
@@ -2388,6 +2418,8 @@ if args.final_evals:
   specManager.storestatsSpecParameters(args)
   specManager.storebuscoSpecParameters(args)
   specManager.storetidkSpecParameters(args)
+  if args.run_red:
+    specManager.storeredSpecParameters(args)
 
 if args.run_kraken2 == True:
   specManager.storekraken2SpecParameters(args) 

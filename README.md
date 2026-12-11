@@ -170,6 +170,10 @@ To evaluate and produce the final pretext file on a curated assembly, use ``--cu
 	
 - **gfastastas:**  Gfastastats with the nstar option runs on every assembly produced or given as input to CLAWS.
 
+- **Telomeres (telo_scan.py):** If a telomeric motif is given with `--telo`, `scripts/telo_scan.py` scans every evaluated assembly and writes, in the `telomeres` directory, strand-specific bedgraphs (`.5p_telomere.bg`, `.3p_telomere.bg`, scores 0-1000), a table of every tandem run, a per-chromosome classification of the chromosome ends and two karyogram plots (`.karyogram.strict.png` and `.karyogram.loose.png`, for scaffolds of at least 5 Mb). The 5p and 3p bedgraphs are added to the pretext files as the `5p_telomere` and `3p_telomere` tracks. It runs in the `envs/telo_scan.yaml` environment (python and matplotlib).
+
+- **Repeats (Red, optional):** With `--run-red`, every evaluated assembly is soft-masked with the multi-threaded Red (bioconda package `red-threads`, `envs/red-threads2.1.0.yaml`; threads set with `--red-cores`) before telo_scan.py, so the karyograms show repeat density along each chromosome. The `repeats` directory holds the soft-masked assembly (`.softmasked.fa`), Red's repeat locations (`.rpt`) and a repeat-density bedgraph built from them (`.repeats.bg`, 10 kb windows, 0-1000 = fraction of the window masked), which is added to the pretext files as the `repeat_density` track. Red is off by default.
+
 # Examples 
 
 We will show a few examples on how to create the config files and perform a snakemake dry-run that will show which commands will be performed. When you have your case ready, you can remove the "-np" option and let snakemake execute the pipeline
@@ -214,7 +218,7 @@ Job counts:
 	8	run_merqury
 	4	run_yahs
 	1	smudgeplot
-	11	tidk_search
+	11	telo_scan
 	1	trim_galore
 	152
 ````
@@ -260,7 +264,7 @@ Job counts:
 	9	run_merqury
 	4	run_yahs
 	1	smudgeplot
-	13	tidk_search
+	13	telo_scan
 	155
 
 ````
@@ -293,7 +297,7 @@ Job counts:
 	1	get_tpf
 	1	run_busco
 	2	run_merqury
-	1	tidk_search
+	1	telo_scan
 	15
 ```
 
@@ -303,7 +307,7 @@ This will evaluate the curated assemblies with gfastastats, busco and merqury. I
 ```
 CLAWS/bin/create_config_assembly.py
 usage: create_configuration_file [-h] [--configFile configFile] [--specFile specFile] [--ndconfFile ndconfFile] [--keep-intermediate] [--lr-type lr_type] [--basename base_name] [--species species]
-                                 [--genome-size genome_size] [--ploidy ploidy] [--telo telo_string] [--no-flye] [--no-hifiasm] [--run-nextdenovo] [--nextpolish-ont-rounds nextpolish_ont_rounds]
+                                 [--genome-size genome_size] [--ploidy ploidy] [--telo telo_string] [--run-red] [--red-cores red_cores] [--no-flye] [--no-hifiasm] [--run-nextdenovo] [--nextpolish-ont-rounds nextpolish_ont_rounds]
                                  [--nextpolish-ill-rounds nextpolish_ill_rounds] [--hypo-rounds hypo_rounds] [--no-purgedups] [--no-yahs] [--no-smudgeplot] [--run-tigmint] [--run-kraken2]
                                  [--genomescope-opts genomescope_additional] [--preprocess-lr-step PREPROCESS_LR_STEP] [--preprocess-10X-step PREPROCESS_10X_STEP]
                                  [--preprocess-illumina-step PREPROCESS_ILLUMINA_STEP] [--preprocess-hic-step PREPROCESS_HIC_STEP] [--flye-step FLYE_STEP] [--hifiasm-step HIFIASM_STEP]
@@ -352,6 +356,10 @@ General Parameters:
                         Approximate genome size. Example: 615m or 2.6g. Default None
   --ploidy ploidy       Expected ploidy. Default 2
   --telo telo_string    Expected telomere string. Default None
+  --run-red             Give this option if you want to soft-mask repeats with Red (bioconda red-threads) on every evaluated assembly. The soft-masked assembly is given to
+                        telo_scan.py and a repeat_density track is added to the pretext files. Default False
+  --red-cores red_cores
+                        Number of threads to run Red. Default 16
   --no-flye             Give this option if you do not want to run Flye.
   --no-hifiasm          Give this option if you do not want to run Hifiasm.
   --run-nextdenovo      Give this option if you do want to run Nextdenovo.
@@ -611,6 +619,30 @@ Wildcards:
   --hic-list hic_wildcards
                         List with basename of the raw hic fastqs. Default None
 ```
+
+# Changes made to v3.3:
+
+1. Telomere detection: tidk has been replaced by `scripts/telo_scan.py`, which writes strand-specific telomere tracks (5p_telomere and 3p_telomere in the pretext files), a classification of chromosome ends and karyogram plots. It runs in its own conda environment (`envs/telo_scan.yaml`) so that matplotlib is available for the plots.
+
+2. Optional repeat masking with Red (`--run-red`, off by default): the assembly is soft-masked with the multi-threaded Red before telo_scan.py, and a repeat-density bedgraph built from Red's `.rpt` file is added to the pretext files as the `repeat_density` track.
+
+3. Bug fixes:
+
+	The long-read coverage track in the pretext files leaves out secondary alignments, which made repeats show ~10x their real depth.
+
+	The pipeline no longer crashes when no telomeric motif (`--telo`) is given.
+
+	The pipeline no longer crashes when Illumina reads are given without a Merqury database.
+
+	Hi-C QC mode (`--hic-qc`) works again: it uses the `--assembly-qc` file where it is, and maps the Hi-C reads with bwa-mem2 as the QC steps (pairtools, BLAST screening of unmapped reads) need, since the scaffolding mapping moved to Chromap in v3.2.
+
+	The organisms summary of the Hi-C BLAST screening splits on whitespace (it split on the letter "s").
+
+	The scripts directory is added to PATH correctly in several Hi-C and evaluation rules (a stray ";" inside the quoted PATH export).
+
+	create_config_assembly.py: fixed an undefined variable when setting the default 10X output directory; the nanoplot conda environment is referenced with its .yaml extension.
+
+4. Removed unused files: the old `modules/polish_assemblies.v03.smk` and `modules/polish_assemblies.v03.10X.smk` (replaced by `polish_assemblies.v04.smk`, and no longer loaded by the pipeline) and the empty `modules/postpolishing.v2.py`; the unused scripts `concat_pilon.py`, `fasta2chunks.pl`, `meryl_count10x.sh`, `scaffolds2contigs.pl` and `split_bam.py`; and the conda environments for tool versions the pipeline no longer uses (`bedtools2.30.0`, `busco5.4.0`, `busco5.5.0`, `flye2.9.1`, `trim_galore0.6.7`).
 
 # Changes made to v3.2:
 
