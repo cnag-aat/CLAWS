@@ -97,11 +97,11 @@ if config["Inputs"]["Hifi_dir"] and config["Wildcards"]["hifi_wildcards"]:
     fastqs["hifi."+i] = []
     for file in hifi_list:
       fastqs["hifi."+i].append(hifi_dir + file + "." + i)
-      if "hifi" in config["Finalize"]["Meryl reads"] and config["Finalize"]["Merqury db"]:
+      if config["Finalize"]["Merqury db"] and "hifi" in config["Finalize"]["Meryl reads"]:
         reads_loc[file + "." + i] = hifi_dir + file + "." +  i
         meryl_dbs.append(file + "." + i)
 elif hifi_reads:
-  if "hifi" in config["Finalize"]["Meryl reads"] and config["Finalize"]["Merqury db"]:
+  if config["Finalize"]["Merqury db"] and "hifi" in config["Finalize"]["Meryl reads"]:
     if re.search(".bam", hifi_reads):
       hifi_base = os.path.basename(hifi_reads).replace(".bam", "")
       meryl_dbs.append(hifi_base + "_bam.fastq")
@@ -160,16 +160,16 @@ if config["Inputs"]["illumina_dir"] and config["Wildcards"]["illumina_wildcards"
       file = re.sub(r".$", "", file)
       file = re.sub(r"_$", "", file)
       fastqs["illumina." + i].append(illumina_processed + file + new_ext )
-      if "illumina" in config["Finalize"]["Meryl reads"] and config["Finalize"]["Merqury db"]:
+      if config["Finalize"]["Merqury db"] and "illumina" in config["Finalize"]["Meryl reads"]:
         reads_loc[file + new_ext] = illumina_processed + file + new_ext
         meryl_dbs.append(file + new_ext)
 elif config["Finalize"]["Merqury db"]:
   if pe1_reads != None:
-    if "illumina" in config["Finalize"]["Meryl reads"] and config["Finalize"]["Merqury db"]:
+    if config["Finalize"]["Merqury db"] and "illumina" in config["Finalize"]["Meryl reads"]:
       reads_loc[os.path.basename(pe1_reads)] = pe1_reads
       meryl_dbs.append(os.path.basename(pe1_reads))
   if pe2_reads != None:
-    if "illumina" in config["Finalize"]["Meryl reads"] and config["Finalize"]["Merqury db"]:
+    if config["Finalize"]["Merqury db"] and "illumina" in config["Finalize"]["Meryl reads"]:
       reads_loc[os.path.basename(pe2_reads)] = pe2_reads
       meryl_dbs.append(os.path.basename(pe2_reads))
 
@@ -196,11 +196,11 @@ if config["Inputs"]["processed_10X"] != None or len(config["Inputs"]["raw_10X"])
     for file in r10X_list:
       fastqs["illumina10X." + i].append(r10X_dir + file + ".lr." + i)
       new_ext = ".lr.barcoded.fastq.gz"
-      if "illumina" in config["Finalize"]["Meryl reads"] and config["Finalize"]["Merqury db"]:
+      if config["Finalize"]["Merqury db"] and "illumina" in config["Finalize"]["Meryl reads"]:
         meryl_dbs.append(file + new_ext)
         reads_loc[file + new_ext] = r10X_dir + file + new_ext
 elif r10X_reads != None and config["Finalize"]["Merqury db"]:
-  if "illumina" in config["Finalize"]["Meryl reads"] and config["Finalize"]["Merqury db"]:
+  if config["Finalize"]["Merqury db"] and "illumina" in config["Finalize"]["Meryl reads"]:
     reads_loc[os.path.basename(r10X_reads)] = r10X_reads
     meryl_dbs.append(os.path.basename(r10X_reads))
 

@@ -66,7 +66,7 @@ rule generate_pretext:
     "../envs/pretext-suite0.0.2_plus_samtools1.6.yaml"
   shell:
     """
-    export PATH="{params.scripts_dir}:$PATH;"
+    export PATH="{params.scripts_dir}:$PATH"
     mkdir -p {params.outd}/snapshots/three_wave_blue_green_yellow/
     cd {params.outd}/
 
@@ -89,6 +89,7 @@ rule add_extensions_pretext:
   input:
     tel3 = "3p_telomeres.bg",
     tel5 = "5p_telomeres.bg",
+    rep = "repeats.bg",
     gaps = "gaps.bg",
     pret = "assembly_mq.pretext",
     hr_pret = "assembly_mq.HR.pretext",
@@ -105,7 +106,7 @@ rule add_extensions_pretext:
     "../envs/PretextGraph0.0.9.yaml"
   shell:
     """
-    export PATH="{params.scripts_dir}:$PATH;"
+    export PATH="{params.scripts_dir}:$PATH"
     cd {params.outd}
     cp {input.pret} {output.pretext}
     cp {input.hr_pret} {output.hr_pretext}
@@ -125,6 +126,11 @@ rule add_extensions_pretext:
     if [[ -s "{input.tel5}" ]]; then 
     cat {input.tel5} | PretextGraph -i {output.pretext} -n "5p_telomere"
     cat {input.tel5} | PretextGraph -i {output.hr_pretext} -n "5p_telomere"
+    fi
+
+    if [[ -s "{input.rep}" ]]; then
+    cat {input.rep} | PretextGraph -i {output.pretext} -n "repeat_density"
+    cat {input.rep} | PretextGraph -i {output.hr_pretext} -n "repeat_density"
     fi
 
     if [[ -s "{input.ontcov}" ]]; then

@@ -198,7 +198,7 @@ rule nanoplot:
     "{dir}logs/" + str(date) + ".NanoStats.benchmark.txt"
   threads: 4
   conda:
-    '../envs/nanoplot1.40.0'
+    '../envs/nanoplot1.40.0.yaml'
   shell:
     "mkdir -p {params.outdir};" 
     "cd {params.outdir}; "

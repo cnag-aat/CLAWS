@@ -1,0 +1,8 @@
+name: red-threads2.1.0
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - red-threads=2.1.0
+  - python>=3.8

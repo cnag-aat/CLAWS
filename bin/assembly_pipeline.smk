@@ -28,6 +28,10 @@ elif re.search("g",  config["Parameters"]["genome_size"] ):
 
 ##0. Define path for files and variables
 
+def qc_assembly_name(path):
+  # name of the --assembly-qc assembly: basename without .gz and the FASTA extension
+  return os.path.splitext(re.sub(r"\.gz$", "", os.path.basename(path)))[0]
+
 flye_dir = config["Outputs"]["flye_dir"]
 nextdenovo_dir = config["Outputs"]["nextdenovo_dir"]
 hifiasm_dir = config["Outputs"]["hifiasm_dir"]
@@ -87,7 +91,7 @@ if config["Parameters"]["run_nextdenovo"] == True:
 
 if config['Inputs']['HiC_dir']:
   if config['HiC']['deepseq'] == False and config['HiC']['assembly_qc']:
-    name = os.path.splitext(os.path.basename(config['HiC']['assembly_qc']))[0]
+    name = qc_assembly_name(config['HiC']['assembly_qc'])
     dir = config['Outputs']['hic_qc_dir']
     for mq in config['HiC']['MQ']:
       targets.append(dir + "HiC_QC_LibraryStats_mq" + str(mq) + "." + name + ".txt")
