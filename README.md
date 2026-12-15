@@ -634,13 +634,13 @@ Wildcards:
 
 	The pipeline no longer crashes when Illumina reads are given without a Merqury database.
 
-	Hi-C QC mode (`--hic-qc`) works again: it uses the `--assembly-qc` file where it is, and maps the Hi-C reads with bwa-mem2 as the QC steps (pairtools, BLAST screening of unmapped reads) need, since the scaffolding mapping moved to Chromap in v3.2.
+	Hi-C QC mode (`--hic-qc`) works again: the `--assembly-qc` file is copied into `--hic-qc-dir` (decompressed if gzipped; any FASTA extension), where its index and all QC outputs are written, leaving the input assembly's folder untouched; it maps the Hi-C reads with bwa-mem2 as the QC steps (pairtools, BLAST screening of unmapped reads) need, since the scaffolding mapping moved to Chromap in v3.2.
 
 	The organisms summary of the Hi-C BLAST screening splits on whitespace (it split on the letter "s").
 
 	The scripts directory is added to PATH correctly in several Hi-C and evaluation rules (a stray ";" inside the quoted PATH export).
 
-	create_config_assembly.py: fixed an undefined variable when setting the default 10X output directory; the nanoplot conda environment is referenced with its .yaml extension.
+	create_config_assembly.py: fixed an undefined variable when setting the default 10X output directory; the nanoplot conda environment is referenced with its .yaml extension; the script is executable again.
 
 4. Removed unused files: the old `modules/polish_assemblies.v03.smk` and `modules/polish_assemblies.v03.10X.smk` (replaced by `polish_assemblies.v04.smk`, and no longer loaded by the pipeline) and the empty `modules/postpolishing.v2.py`; the unused scripts `concat_pilon.py`, `fasta2chunks.pl`, `meryl_count10x.sh`, `scaffolds2contigs.pl` and `split_bam.py`; and the conda environments for tool versions the pipeline no longer uses (`bedtools2.30.0`, `busco5.4.0`, `busco5.5.0`, `flye2.9.1`, `trim_galore0.6.7`).
 

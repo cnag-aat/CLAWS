@@ -60,10 +60,11 @@ yahs_mq= config['HiC']["yahs_mq"]
 if config['Inputs']['HiC_dir'] and config["Wildcards"]["HiC_wildcards"]:
   hic_out_dir = {}
   if config['HiC']['deepseq'] == False:
-    i = config['HiC']['assembly_qc']
-    name = os.path.splitext(os.path.basename(i))[0]
-    hic_assemblies[name] = i
+    # the --assembly-qc FASTA is copied into hic_qc_dir (rule stage_qc_assembly), so the
+    # index, .fai, .genome and all QC outputs are written there, not next to the input
+    name = qc_assembly_name(config['HiC']['assembly_qc'])
     hic_out_dir[name] = config['Outputs']['hic_qc_dir']
+    hic_assemblies[name] = hic_out_dir[name] + name + ".fa"
   elif config["Parameters"]["run_yahs"]:
     if config["Parameters"]["run_tigmint"] == False and config["Parameters"]["run_purgedups"] == False:
       for i in config["Inputs"]["Assemblies for postpolishing"]:
@@ -135,9 +136,7 @@ if config['Inputs']['HiC_dir'] and config["Wildcards"]["HiC_wildcards"]:
       name = i + ".yhs_mq" + str(yahs_mq)
     # elif i in curated_assemblies:
       # name = i
-    if config['HiC']['deepseq'] == True:
-      # in QC mode keep the --assembly-qc path: there is no copy in hic_qc_dir
-      hic_assemblies[name] = hic_out_dir[i] + name + ".fa"
+    hic_assemblies[name] = hic_out_dir[i] + name + ".fa"
     hic_bams[name] = hic_out_dir[i] + "mappings/" + name + ".full_hic.bam"
     pretext_lrmap[name] = hic_out_dir[i] + "mappings/" + name + "_minimap2.bam"
   for i in hic_assemblies:
@@ -220,6 +219,22 @@ if config["Parameters"]["run_tigmint"] == True:
 
 #3- Hi-C scaffolding
 if config['Inputs']['HiC_dir'] and config["Wildcards"]["HiC_wildcards"]:
+  if config['HiC']['deepseq'] == False:
+    localrules: stage_qc_assembly
+
+    rule stage_qc_assembly:
+      input:
+        config['HiC']['assembly_qc']
+      output:
+        config['Outputs']['hic_qc_dir'] + qc_assembly_name(config['HiC']['assembly_qc']) + ".fa"
+      shell:
+        """
+        case {input} in
+          *.gz) gzip -dc {input} > {output} ;;
+          *) cp {input} {output} ;;
+        esac
+        """
+
   use rule assembly_prepare from hic_workflow with:
     input:
       lambda wildcards: hic_assemblies[wildcards.name]
