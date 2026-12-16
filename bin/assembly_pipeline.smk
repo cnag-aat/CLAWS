@@ -21,6 +21,10 @@ keepfiles = config["Parameters"]["keep_intermediate"]
 base = config["Parameters"]["base_name"]
 eval_dir = config["Outputs"]["eval_dir"]
 
+# telo_scan.py uppercases the motif when naming its outputs: match it, also for older configs
+if config["Parameters"]["telo_repeat"]:
+  config["Parameters"]["telo_repeat"] = config["Parameters"]["telo_repeat"].upper()
+
 if re.search("m", config["Parameters"]["genome_size"]):
   gsize = float(re.split("m", config["Parameters"]["genome_size"])[0])
 elif re.search("g",  config["Parameters"]["genome_size"] ):
