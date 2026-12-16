@@ -1530,7 +1530,7 @@ class CreateConfigurationFile(object):
         self.generalParameters["species"] = args.species
         self.generalParameters["genome_size"] = args.genome_size
         self.generalParameters["ploidy"] = args.ploidy
-        self.generalParameters["telo_repeat"] = args.telo_string
+        self.generalParameters["telo_repeat"] = args.telo_string.upper() if args.telo_string else args.telo_string
         self.generalParameters["run_red"] = args.run_red
         self.generalParameters["red_cores"] = args.red_cores
         self.generalParameters["run_flye"] = args.run_flye
