@@ -12,6 +12,9 @@ report: "../report/workflow.rst"
 date = datetime.now().strftime('%Y%m%d.%H%M%S')
 
 working_dir = config["Outputs"]["base_dir"]
+# Temporary files go to <base_dir>/tmp instead of the node's /tmp, which can be too small.
+# shell.prefix replaces Snakemake's default "set -euo pipefail", so it has to be repeated here.
+shell.prefix("set -euo pipefail; export TMPDIR='" + working_dir + "tmp'; mkdir -p \"$TMPDIR\"; ")
 scripts_dir = config["Inputs"]["scripts_dir"]
 logs_dir = working_dir + "logs/"
 if not os.path.exists(logs_dir):

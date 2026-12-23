@@ -103,7 +103,7 @@ rule run_merqury:
     "logs/" + date + ".merqury.out",
     "logs/" + date + ".merqury.err",
   conda:
-    "../envs/merqury1.3.yaml"
+    "../envs/merqury1.4.1.yaml"
   threads: 4
   shell:
     "mkdir -p {params.directory}; cd {params.directory};"
@@ -371,6 +371,7 @@ rule pairtools_processing_split:
     outd = "pairtools_out",
     tmpd = "tmp",   
     name = 'assembly',
+    sortmem = "10G",  # samtools sort memory PER THREAD: threads x sortmem must fit in the job memory
   conda:
     "../envs/dovetail_tools_v2_R.yaml"
   shell:
@@ -386,11 +387,11 @@ rule pairtools_processing_split:
    
     samtools view -bS {params.tmpd}/mapped.PT.mq{params.mq}.{params.name}.sam > {params.tmpd}/tmp.mapped.PT.mq{params.mq}.{params.name}.bam 
    
-    samtools sort -@ {threads} -m 20G {params.tmpd}/tmp.mapped.PT.mq{params.mq}.{params.name}.bam -o {output.mappedpt}; 
+    samtools sort -@ {threads} -m {params.sortmem} {params.tmpd}/tmp.mapped.PT.mq{params.mq}.{params.name}.bam -o {output.mappedpt}; 
 
     samtools index -c -@ {threads} {output.mappedpt};
 
-    samtools sort -n -@ {threads} -m 20G {output.mappedpt} -o {output.mappedptsort}
+    samtools sort -n -@ {threads} -m {params.sortmem} {output.mappedpt} -o {output.mappedptsort}
     
     echo pairtools done, now running {params.rmcmd}
     {params.rmcmd}
@@ -419,11 +420,28 @@ rule qc_statistics:
     get_qc.py -p {input.statmq} > {output.libstats};
     sleep 5m
   # preseq extrapolation and QC Library statistics
-    if [ {params.deepseq} == "False" ]; then  
+  # preseq is not allowed to fail the job: it can exit 0 without writing its output
+  # ("too many defects in the approximation"), so check the file, retry once in
+  # defects mode (-D), and let get_qc_preseq_cnag.py check the curve and report NA if
+  # there is still no usable estimate. The mode (-m) says how the estimate was obtained.
+  # The assembly name is in the preseq file name so that QC of several assemblies
+  # in the same directory don't overwrite each other's results.
+    if [ {params.deepseq} == "False" ]; then
+    preseq_out={params.outd}/mapped.PT.mq{wildcards.mq}.{wildcards.name}.preseq
+    rm -f $preseq_out
+    preseq_mode=default
+    if [[ " {params.add_preseq_opts} " == *" -D "* || " {params.add_preseq_opts} " == *" -defects "* ]]; then
+      preseq_mode=defects
+    fi
     preseq lc_extrap -B -P -e 2.1e9 -s 1e8 {params.add_preseq_opts}  -seg_len {params.assemblylength} \
-    -o {params.outd}/mapped.PT.mq{wildcards.mq}.preseq {input.mapbam};
-    get_qc_preseq.py -p {input.statmq} -d {params.outd}/mapped.PT.mq{wildcards.mq}.preseq \
-    > {params.pslibstats};
+    -o $preseq_out {input.mapbam} || true
+    if [ ! -s $preseq_out ] && [ $preseq_mode == "default" ]; then
+      echo "WARNING: preseq lc_extrap produced no output; retrying in defects mode (-D)" >&2
+      preseq_mode=defects_retry
+      preseq lc_extrap -B -P -D -e 2.1e9 -s 1e8 {params.add_preseq_opts}  -seg_len {params.assemblylength} \
+      -o $preseq_out {input.mapbam} || true
+    fi
+    get_qc_preseq_cnag.py -p {input.statmq} -d $preseq_out -m $preseq_mode > {params.pslibstats};
     fi
     """
 
