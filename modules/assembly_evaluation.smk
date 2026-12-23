@@ -388,6 +388,9 @@ if len(hic_assemblies) > 0:
         name = '{name}',
         outd = '{directory}/pairtools_out',
         tmpd = '{directory}/{name}_mq{mq}_tmp',
+        # per thread, set to fit the job (see create_config_assembly.py): 8 threads in 50G when subsampling,
+        # else 16 threads in 200G or more
+        sortmem = "4G" if config["HiC"]["subsample"] else "10G",
         rmcmd = "rm -r {directory}/{name}_mq{mq}_tmp;" if keepfiles == False
                else ""
       log:
@@ -611,7 +614,7 @@ if  config["Finalize"]["Merqury db"] != None:
     benchmark:
       eval_dir + "{dir}/logs/" + str(date) + ".merqury.{merqbase}.benchmark.txt"
     conda:
-      "../envs/merqury1.3.yaml"
+      "../envs/merqury1.4.1.yaml"
     threads: 
       config["Finalize"]["Meryl threads"]
 

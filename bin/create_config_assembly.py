@@ -495,7 +495,7 @@ class CreateConfigurationFile(object):
         self.blast_qos = "short"
         self.blast_time = "3:00:00"
         self.blast_queue = "general"
-        self.blast_mem = "50G" 
+        self.blast_mem = "100G" 
 
         #YAHS SPEC PARAMETERS
         self.yahs_qos = "normal"
@@ -1227,15 +1227,6 @@ class CreateConfigurationFile(object):
             sys.exit(-1)             
           elif args.assembly_qc:
             args.assembly_qc = os.path.abspath(args.assembly_qc)
-            args.map_hic_qos = 'vshort'
-            args.map_hic_time = '1:00:00'
-            args.map_hic_mem = '50G'
-            args.pairtools_qos = 'vshort'
-            args.pairtools_time = '1:00:00'
-            args.pairtools_mem = '50G'
-            args.qcstats_qos = 'vshort'
-            args.qcstats_time = '1:00:00'
-            args.qcstats_mem = '50G'
 
             if args.get_pretext == True:
               print ("Warning. Turning get_pretext parameter to false, since it makes little sense to run this step with the hic QC data.")
@@ -1513,6 +1504,22 @@ class CreateConfigurationFile(object):
           args.flye_mem = "100G"
           args.hifiasm_qos="normal"
           args.hifiasm_time = "12:00:00"
+
+        if args.hic_deepseq == False and args.subsample_hic:
+          #Hi-C QC on subsampled reads (1.5M pairs): the data are small whatever the genome size, so this has
+          #to come after the genome-size settings. Mapping memory still depends on the genome (bwa-mem2 index).
+          args.map_hic_qos = "short"
+          args.map_hic_time = "3:00:00"
+          args.pairtools_qos = "vshort"
+          args.pairtools_time = "1:00:00"
+          args.pairtools_mem = "50G"
+          args.pairtools_parse_cores = min(args.pairtools_parse_cores, 8)
+          args.pairtools_sort_cores = min(args.pairtools_sort_cores, 8)
+          args.pairtools_dedup_cores = min(args.pairtools_dedup_cores, 4)
+          args.pairtools_split_cores = min(args.pairtools_split_cores, 8)
+          args.qcstats_qos = "vshort"
+          args.qcstats_time = "1:00:00"
+          args.qcstats_mem = "10G"
 
 ###
 
@@ -2067,6 +2074,9 @@ class CreateConfigurationFile(object):
         self.mapHicSpecParameters["queue"] = args.map_hic_queue
         self.mapHicSpecParameters["mem"] = args.map_hic_mem
         self.allParameters ["align_hic_chromap"] = self.mapHicSpecParameters
+        if args.hic_deepseq == False:
+          #HiC QC maps with bwa-mem2 (rule align_hic), so it needs its own cluster spec entry
+          self.allParameters ["align_hic"] = self.mapHicSpecParameters
 
     def storefilterHicSpecParameters(self,args):
         """Updates map HiC cluster spec parameters to the map of parameters to be store in a JSON file

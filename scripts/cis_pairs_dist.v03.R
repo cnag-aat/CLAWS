@@ -1,7 +1,7 @@
-#! /software/crgadm/software/R/4.2.0-foss-2021b/bin/Rscript
+#!/usr/bin/env Rscript
 
 ### USAGE CNAG cluster
-##  module purge; module load R/4.2.0-foss-2021b; 
+##  Runs with the Rscript on PATH: in CLAWS, the conda env envs/dovetail_tools_v2_R.yaml (r-base 4.3.3)
 ##  Usage: cis_pairs_dist.v03.R <infile.pairs> <out_basename>
 ##  example: cis_pairs_dist.v03.R mapped.mq40.Capra_hircus.pairs mRupRup
 
@@ -17,7 +17,7 @@ args <- commandArgs(trailingOnly = TRUE) ##  one argument only -  start number
 pairs_file <- args[1]; # .pairs file contains columns with scaffold/contig ID and position for each member of the read pair
 prefix <- args[2]; #often the ToLID and/or library name and/or million read pairs 
 
-pdfName<-paste(prefix,".Cis_pairs_histogram.pdf",sep="")
+pngName<-paste(prefix,".Cis_pairs_histogram.png",sep="")
 
 ##Make Pair Distance frequency plot##
        
@@ -37,7 +37,7 @@ hist_val<-(hist(log10(c$V9),breaks=1000, plot=FALSE))
 
 #summary(hist_val$counts)
 
-pdf(file=pdfName) #  open pdf file
+png(filename=pngName, width=7, height=7, units="in", res=300, type="cairo") #  open png file: 7x7 inches at 300 DPI (2100x2100 px). type="cairo" does not need an X11 display
 
  par(bg="white")# set the background color as white, default is transparent
  
